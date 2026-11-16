@@ -1,0 +1,2196 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>GrowOS Control</title>
+    <style>
+      :root {
+        --green: #71df3d6e;
+        --green-light: #a5d6a7;
+        --green-dark: #2e7d32;
+        --red: #dc3545;
+        --gray-50: #f8f9fa;
+        --gray-100: #e9ecef;
+        --gray-200: #dee2e6;
+        --gray-300: #ced4da;
+        --gray-400: #adb5bd;
+        --gray-500: #6c757d;
+        --gray-600: #495057;
+        --gray-700: #343a40;
+        --gray-800: #212529;
+        --white: #ffffff;
+        --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.08);
+        --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.05);
+        --radius-sm: 4px;
+        --radius-md: 6px;
+        --radius-lg: 8px;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        font-family:
+          system-ui,
+          -apple-system,
+          sans-serif;
+        background: linear-gradient(135deg, #3eac2754 0%, #39b30099 100%);
+        min-height: 100vh;
+        padding: 15px;
+        color: var(--gray-800);
+        line-height: 1.4;
+        font-size: 14px;
+      }
+
+      .page-wrapper {
+        max-width: 1200px;
+        margin: 0 auto;
+        background: var(--white);
+        border-radius: var(--radius-lg);
+        box-shadow: var(--shadow-md);
+        overflow: hidden;
+      }
+
+      .page-header {
+        background: linear-gradient(135deg, #010101, #64ed23);
+        color: white;
+        padding: 20px;
+        text-align: center;
+        border-bottom: 1px solid var(--gray-200);
+      }
+
+      .page-header h1 {
+        font-size: 24px;
+        font-weight: 500;
+        margin-bottom: 4px;
+      }
+
+      .page-header p {
+        font-size: 14px;
+        opacity: 0.9;
+        font-weight: 300;
+      }
+
+      .nav-tabs {
+        display: flex;
+        background: var(--white);
+        border-bottom: 1px solid var(--gray-200);
+        flex-wrap: wrap;
+      }
+
+      .nav-tab {
+        padding: 12px 20px;
+        cursor: pointer;
+        border: none;
+        background: none;
+        font-size: 13px;
+        font-weight: 500;
+        transition: all 0.2s;
+        border-bottom: 3px solid transparent;
+        color: var(--gray-600);
+      }
+
+      .nav-tab:hover {
+        background: var(--gray-50);
+        color: var(--gray-800);
+      }
+
+      .nav-tab.active {
+        background: linear-gradient(0deg, white, #3eac2754);
+        border-bottom-color: var(--green);
+        color: var(--gray-800);
+      }
+
+      .tab-panel {
+        display: none;
+        padding: 20px;
+      }
+
+      .tab-panel.active {
+        display: block;
+      }
+
+      .cards-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 15px;
+        margin-bottom: 20px;
+      }
+
+      .card {
+        background: var(--white);
+        border-radius: var(--radius-md);
+        padding: 20px;
+        box-shadow: var(--shadow-sm);
+        border: 1px solid var(--gray-200);
+      }
+
+      .card-title {
+        color: var(--gray-700);
+        margin-bottom: 20px;
+        font-size: 16px;
+        font-weight: 500;
+        border-bottom: 1px solid var(--gray-200);
+        padding-bottom: 8px;
+      }
+
+      .card:hover {
+        transform: translateY(-2px);
+        box-shadow: var(--shadow-md);
+        transition: all 0.3s ease;
+      }
+
+      .input-field:focus {
+        box-shadow: 0 0 0 3px rgba(113, 223, 61, 0.2);
+      }
+
+      .loading::after {
+        content: " ⏳";
+      }
+
+      .sensor-frame {
+        border: 2px solid var(--gray-400);
+        border-radius: var(--radius-md);
+        padding: 15px;
+        margin-bottom: 15px;
+        background: var(--gray-50);
+      }
+
+      .sensor-frame legend {
+        padding: 0 8px;
+        font-size: 12px;
+        color: var(--gray-600);
+        font-weight: 500;
+      }
+
+      .quantumboard-value {
+        font-size: 48px;
+        font-weight: 600;
+        color: var(--gray-800);
+        margin: 10px 0;
+        text-align: center;
+        font-family: "Courier New", monospace;
+      }
+
+      .status-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 10px;
+        margin-bottom: 15px;
+      }
+
+      .status-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px 12px;
+        background: var(--white);
+        border-radius: var(--radius-sm);
+        border-left: 4px solid var(--green);
+        border: 1px solid var(--gray-200);
+      }
+
+      .status-item.error {
+        border-left-color: var(--red);
+      }
+
+      .control-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 0;
+        border-bottom: 1px solid var(--gray-200);
+        margin-bottom: 10px;
+      }
+
+      .control-item:last-child {
+        border-bottom: none;
+      }
+
+      .control-label {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        flex: 1;
+      }
+
+      .control-name {
+        font-weight: 500;
+        color: var(--gray-700);
+        font-size: 13px;
+      }
+
+      .control-description {
+        font-size: 11px;
+        color: var(--gray-500);
+      }
+
+      .control-value {
+        font-family: "Courier New", monospace;
+        font-size: 20px;
+        font-weight: 600;
+        color: var(--gray-800);
+        min-width: 60px;
+        text-align: center;
+        margin: 0 10px;
+      }
+
+      .control-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .value-btn {
+        width: 36px;
+        height: 36px;
+        border-radius: var(--radius-sm);
+        border: none;
+        background: var(--green);
+        color: var(--gray-800);
+        font-size: 20px;
+        font-weight: 500;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s;
+        border: 1px solid var(--gray-300);
+      }
+
+      .value-btn:hover {
+        background: var(--green-light);
+      }
+
+      .value-step {
+        font-size: 11px;
+        color: var(--gray-500);
+        text-align: center;
+        margin-top: 4px;
+      }
+
+      .input-group {
+        margin-bottom: 15px;
+      }
+
+      .input-label {
+        display: block;
+        margin-bottom: 6px;
+        font-weight: 500;
+        color: var(--gray-700);
+        font-size: 13px;
+      }
+
+      .input-wrapper {
+        position: relative;
+      }
+
+      .input-field {
+        width: 100%;
+        padding: 10px 12px;
+        border: 2px solid var(--gray-300);
+        border-radius: var(--radius-sm);
+        font-size: 13px;
+        transition: all 0.2s;
+        background: var(--white);
+        font-family: system-ui, sans-serif;
+      }
+
+      .input-field:focus {
+        outline: none;
+        border-color: var(--green);
+      }
+
+      .password-wrapper {
+        position: relative;
+      }
+
+      .password-wrapper .icon-btn {
+        position: absolute;
+        right: 8px;
+        top: 50%;
+        transform: translateY(-50%);
+        background: none;
+        border: none;
+        cursor: pointer;
+        padding: 6px;
+        border-radius: var(--radius-sm);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--gray-500);
+      }
+
+      .password-wrapper .icon-btn:hover {
+        background: var(--gray-100);
+      }
+
+      .btn {
+        padding: 10px 16px;
+        border: none;
+        border-radius: var(--radius-sm);
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.2s;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        background: var(--green);
+        color: var(--gray-800);
+        border: 1px solid var(--gray-300);
+      }
+
+      .btn:hover {
+        background: var(--green-light);
+      }
+
+      .btn-primary {
+        background: var(--green);
+        color: var(--gray-800);
+      }
+
+      .input-with-button {
+        display: flex;
+        gap: 0;
+        border-radius: var(--radius-sm);
+        overflow: hidden;
+        border: 2px solid var(--gray-300);
+        transition: all 0.2s;
+      }
+
+      .input-with-button:focus-within {
+        border-color: var(--green);
+      }
+
+      .input-with-button input {
+        flex: 1;
+        border: none;
+        padding: 10px 12px;
+        font-size: 13px;
+        background: var(--white);
+        outline: none;
+      }
+
+      .input-with-button input::-webkit-inner-spin-button,
+      .input-with-button input::-webkit-outer-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+      }
+
+      .add-user-btn {
+        width: 44px;
+        border: none;
+        background: var(--green);
+        color: var(--gray-800);
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s;
+        border-left: 1px solid var(--gray-300);
+      }
+
+      .add-user-btn:hover {
+        background: var(--green-light);
+      }
+
+      .add-user-btn:active {
+        transform: scale(0.95);
+      }
+
+      .tiny-btn {
+        width: 32px;
+        height: 32px;
+        border-radius: var(--radius-sm);
+        border: none;
+        background: var(--green);
+        color: var(--gray-800);
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s;
+        padding: 6px;
+      }
+
+      .tiny-btn:hover {
+        background: var(--green-light);
+        transform: scale(1.1);
+      }
+
+      .icon-save-btn {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 10px 16px;
+        background: var(--green);
+        color: var(--gray-800);
+        border: none;
+        border-radius: var(--radius-sm);
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.2s;
+        border: 1px solid var(--gray-300);
+      }
+
+      .icon-save-btn:hover {
+        background: var(--green-light);
+      }
+
+      .toggle-switch {
+        position: relative;
+        display: inline-block;
+        width: 50px;
+        height: 26px;
+      }
+
+      .toggle-switch input {
+        opacity: 0;
+        width: 0;
+        height: 0;
+      }
+
+      .toggle-slider {
+        position: absolute;
+        cursor: pointer;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: var(--gray-300);
+        transition: 0.2s;
+        border-radius: 26px;
+      }
+
+      .toggle-slider:before {
+        position: absolute;
+        content: "";
+        height: 18px;
+        width: 18px;
+        left: 4px;
+        bottom: 4px;
+        background: var(--white);
+        transition: 0.2s;
+        border-radius: 50%;
+      }
+
+      input:checked + .toggle-slider {
+        background: var(--green);
+      }
+
+      input:checked + .toggle-slider:before {
+        transform: translateX(24px);
+      }
+
+      .status-badge {
+        display: inline-block;
+        padding: 4px 10px;
+        border-radius: 12px;
+        font-size: 11px;
+        font-weight: 500;
+        background: var(--gray-100);
+        color: var(--gray-700);
+        border: 1px solid var(--gray-300);
+      }
+
+      .badge-ok {
+        background: #d4edda;
+        color: var(--green-dark);
+      }
+
+      .badge-error {
+        background: var(--gray-100);
+        color: #171313;
+      }
+
+      .progress-bar {
+        width: 100%;
+        height: 20px;
+        background: var(--gray-200);
+        border-radius: 10px;
+        overflow: hidden;
+        margin: 8px 0;
+      }
+
+      .progress-fill {
+        height: 100%;
+        background: var(--green);
+        transition: width 0.3s ease;
+      }
+
+      .users-list {
+        max-height: 250px;
+        overflow-y: auto;
+        border: 1px solid var(--gray-200);
+        border-radius: var(--radius-sm);
+        padding: 8px;
+        background: var(--gray-50);
+      }
+
+      .user-card {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px 12px;
+        margin-bottom: 8px;
+        background: var(--white);
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--gray-200);
+        transition: all 0.2s;
+      }
+
+      .user-card:hover {
+        background: var(--gray-50);
+      }
+
+      .quantumboard-controls {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 20px;
+        margin: 20px 0;
+      }
+
+      .quantumboard-btn {
+        width: 50px;
+        height: 50px;
+        border-radius: var(--radius-sm);
+        border: none;
+        background: var(--green);
+        color: var(--gray-800);
+        font-size: 24px;
+        font-weight: 500;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s;
+        border: 1px solid var(--gray-300);
+      }
+
+      .quantumboard-btn:hover {
+        background: var(--green-light);
+      }
+
+      .schedule-container {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 15px;
+        margin-bottom: 20px;
+      }
+
+      .schedule-group {
+        background: var(--white);
+        padding: 15px;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--gray-200);
+      }
+
+      .schedule-title {
+        font-weight: 500;
+        color: var(--gray-700);
+        margin-bottom: 15px;
+        text-align: center;
+        font-size: 14px;
+      }
+
+      .schedule-item {
+        margin-bottom: 12px;
+      }
+
+      .schedule-label {
+        display: block;
+        font-size: 11px;
+        color: var(--gray-600);
+        margin-bottom: 4px;
+        text-align: center;
+      }
+
+      .schedule-input {
+        width: 100%;
+        padding: 8px;
+        border: 2px solid var(--gray-300);
+        border-radius: var(--radius-sm);
+        font-size: 13px;
+        text-align: center;
+        font-family: "Courier New", monospace;
+      }
+
+      .schedule-input:focus {
+        outline: none;
+        border-color: var(--green);
+      }
+
+      .rtc-simple {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .rtc-value {
+        font-family: "Courier New", monospace;
+        background: var(--gray-50);
+        padding: 6px 10px;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--gray-300);
+        min-width: 70px;
+        cursor: pointer;
+        display: inline-block;
+      }
+
+      .rtc-edit {
+        display: none;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .rtc-edit.active {
+        display: flex;
+      }
+
+      .rtc-time-field {
+        padding: 5px 8px;
+        border: 1px solid var(--gray-300);
+        border-radius: var(--radius-sm);
+        font-family: "Courier New", monospace;
+        font-size: 13px;
+        width: 100px;
+      }
+
+      .rtc-save-btn {
+        width: 28px;
+        height: 28px;
+        border: none;
+        border-radius: var(--radius-sm);
+        background: var(--green);
+        color: var(--gray-800);
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s;
+        border: 1px solid var(--gray-300);
+      }
+
+      .rtc-save-btn:hover {
+        background: var(--green-light);
+      }
+
+      .sensor-stats {
+        background: var(--gray-50);
+        padding: 12px;
+        border-radius: var(--radius-sm);
+        margin-bottom: 15px;
+        border: 1px solid var(--gray-200);
+      }
+
+      .stat-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 6px 0;
+        border-bottom: 1px solid var(--gray-200);
+        font-size: 12px;
+      }
+
+      .stat-row:last-child {
+        border-bottom: none;
+      }
+
+      .ota-status {
+        background: var(--gray-50);
+        padding: 15px;
+        border-radius: var(--radius-sm);
+        margin-bottom: 15px;
+        border: 1px solid var(--gray-200);
+      }
+
+      #upload-progress {
+        margin: 10px 0;
+        display: none;
+      }
+
+      @media (max-width: 768px) {
+        .nav-tabs {
+          flex-direction: column;
+        }
+
+        .cards-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .schedule-container {
+          grid-template-columns: 1fr;
+        }
+
+        .tab-panel {
+          padding: 15px;
+        }
+
+        .card {
+          padding: 15px;
+        }
+
+        .status-grid {
+          grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        }
+
+        .quantumboard-value {
+          font-size: 36px;
+        }
+
+        .quantumboard-btn {
+          width: 45px;
+          height: 45px;
+          font-size: 20px;
+        }
+      }
+
+      @media (max-width: 480px) {
+        body {
+          padding: 10px;
+        }
+
+        .page-header {
+          padding: 15px;
+        }
+
+        .nav-tab {
+          padding: 10px 15px;
+          font-size: 12px;
+        }
+
+        .tab-panel {
+          padding: 12px;
+        }
+
+        .card {
+          padding: 12px;
+        }
+
+        .control-item {
+          flex-direction: column;
+          gap: 10px;
+          text-align: center;
+        }
+
+        .control-actions {
+          width: 100%;
+          justify-content: center;
+        }
+
+        .quantumboard-value {
+          font-size: 32px;
+        }
+
+        .quantumboard-btn {
+          width: 40px;
+          height: 40px;
+          font-size: 18px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page-wrapper">
+      <div class="page-header">
+        <h1>GrowOS Control</h1>
+        <p>Climate Control System</p>
+      </div>
+
+      <div class="nav-tabs">
+        <button class="nav-tab active" data-tab="dashboard">Dashboard</button>
+        <button class="nav-tab" data-tab="sensors-tune">Sensors</button>
+        <button class="nav-tab" data-tab="settings">Settings</button>
+        <button class="nav-tab" data-tab="ota">System & OTA Update</button>
+      </div>
+
+      <!-- Dashboard Tab -->
+      <div id="dashboard" class="tab-panel active">
+        <div class="cards-grid">
+          <div class="card">
+            <h3 class="card-title">Climate Status</h3>
+            <div class="status-grid">
+              <fieldset class="sensor-frame">
+                <legend>Temperature (°C)</legend>
+                <div class="quantumboard-value" id="temperature">--</div>
+              </fieldset>
+              <fieldset class="sensor-frame">
+                <legend>Humidity (%)</legend>
+                <div class="quantumboard-value" id="humidity">--</div>
+              </fieldset>
+              <fieldset class="sensor-frame">
+                <legend>VPD (kPa)</legend>
+                <div class="quantumboard-value" id="vpd">--</div>
+              </fieldset>
+              <fieldset class="sensor-frame">
+                <legend>Soil temperature (°C)</legend>
+                <div class="quantumboard-value" id="soil-temp">--</div>
+              </fieldset>
+            </div>
+            <div class="control-item">
+              <div class="control-label">
+                <span class="control-name">Temperature</span>
+                <span class="control-description">Target temperature (°C)</span>
+              </div>
+
+              <div class="control-actions">
+                <button
+                  class="value-btn"
+                  onclick="
+                    sendCommand(
+                      'temp',
+                      parseFloat(
+                        document.getElementById('control-temp-value')
+                          .textContent,
+                      ) - 0.1,
+                    )
+                  "
+                >
+                  −
+                </button>
+                <div class="control-value" id="control-temp-value">--</div>
+                <button
+                  class="value-btn"
+                  onclick="
+                    sendCommand(
+                      'temp',
+                      parseFloat(
+                        document.getElementById('control-temp-value')
+                          .textContent,
+                      ) + 0.1,
+                    )
+                  "
+                >
+                  +
+                </button>
+              </div>
+            </div>
+
+            <div class="control-item">
+              <div class="control-label">
+                <span class="control-name">Humidity</span>
+                <span class="control-description">Target humidity (%)</span>
+              </div>
+
+              <div class="control-actions">
+                <button
+                  class="value-btn"
+                  onclick="
+                    sendCommand(
+                      'hum',
+                      parseFloat(
+                        document.getElementById('control-hum-value')
+                          .textContent,
+                      ) - 1.0,
+                    )
+                  "
+                >
+                  −
+                </button>
+                <div class="control-value" id="control-hum-value">--</div>
+                <button
+                  class="value-btn"
+                  onclick="
+                    sendCommand(
+                      'hum',
+                      parseFloat(
+                        document.getElementById('control-hum-value')
+                          .textContent,
+                      ) + 1.0,
+                    )
+                  "
+                >
+                  +
+                </button>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <h3 class="card-title">Safety Limits</h3>
+
+            <div class="control-item">
+              <div class="control-label">
+                <span class="control-name">Minimum Temperature</span>
+                <span class="control-description">Lowest allowed (°C)</span>
+              </div>
+
+              <div class="control-actions">
+                <button
+                  class="value-btn"
+                  onclick="
+                    sendCommand(
+                      'mintemp',
+                      parseFloat(
+                        document.getElementById('control-min-temp-value')
+                          .textContent,
+                      ) - 0.5,
+                    )
+                  "
+                >
+                  −
+                </button>
+                <div class="control-value" id="control-min-temp-value">--</div>
+                <button
+                  class="value-btn"
+                  onclick="
+                    sendCommand(
+                      'mintemp',
+                      parseFloat(
+                        document.getElementById('control-min-temp-value')
+                          .textContent,
+                      ) + 0.5,
+                    )
+                  "
+                >
+                  +
+                </button>
+              </div>
+            </div>
+
+            <div class="control-item">
+              <div class="control-label">
+                <span class="control-name">Maximum Temperature</span>
+                <span class="control-description">Highest allowed (°C)</span>
+              </div>
+
+              <div class="control-actions">
+                <button
+                  class="value-btn"
+                  onclick="
+                    sendCommand(
+                      'maxtemp',
+                      parseFloat(
+                        document.getElementById('control-max-temp-value')
+                          .textContent,
+                      ) - 0.5,
+                    )
+                  "
+                >
+                  −
+                </button>
+                <div class="control-value" id="control-max-temp-value">--</div>
+                <button
+                  class="value-btn"
+                  onclick="
+                    sendCommand(
+                      'maxtemp',
+                      parseFloat(
+                        document.getElementById('control-max-temp-value')
+                          .textContent,
+                      ) + 0.5,
+                    )
+                  "
+                >
+                  +
+                </button>
+              </div>
+            </div>
+
+            <div class="control-item">
+              <div class="control-label">
+                <span class="control-name">Minimum Humidity</span>
+                <span class="control-description">Lowest allowed (%)</span>
+              </div>
+
+              <div class="control-actions">
+                <button
+                  class="value-btn"
+                  onclick="
+                    sendCommand(
+                      'minhum',
+                      parseFloat(
+                        document.getElementById('control-min-hum-value')
+                          .textContent,
+                      ) - 1.0,
+                    )
+                  "
+                >
+                  −
+                </button>
+                <div class="control-value" id="control-min-hum-value">--</div>
+                <button
+                  class="value-btn"
+                  onclick="
+                    sendCommand(
+                      'minhum',
+                      parseFloat(
+                        document.getElementById('control-min-hum-value')
+                          .textContent,
+                      ) + 1.0,
+                    )
+                  "
+                >
+                  +
+                </button>
+              </div>
+            </div>
+
+            <div class="control-item">
+              <div class="control-label">
+                <span class="control-name">Maximum Humidity</span>
+                <span class="control-description">Highest allowed (%)</span>
+              </div>
+
+              <div class="control-actions">
+                <button
+                  class="value-btn"
+                  onclick="
+                    sendCommand(
+                      'maxhum',
+                      parseFloat(
+                        document.getElementById('control-max-hum-value')
+                          .textContent,
+                      ) - 1.0,
+                    )
+                  "
+                >
+                  −
+                </button>
+                <div class="control-value" id="control-max-hum-value">--</div>
+                <button
+                  class="value-btn"
+                  onclick="
+                    sendCommand(
+                      'maxhum',
+                      parseFloat(
+                        document.getElementById('control-max-hum-value')
+                          .textContent,
+                      ) + 1.0,
+                    )
+                  "
+                >
+                  +
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quantumboard Section -->
+        <div class="cards-grid">
+          <div class="card">
+            <h3 class="card-title">Quantumboard</h3>
+
+            <div
+              style="
+                display: grid;
+                grid-template-columns: 1fr 1px 1fr;
+                gap: 20px;
+                align-items: center;
+              "
+            >
+    
+
+              
+
+              
+            </div>
+
+            <div class="schedule-group" style="margin-top: 20px">
+              <div class="schedule-title">Light Schedule</div>
+              <div class="schedule-container">
+                <div class="schedule-group">
+                  <div class="schedule-item">
+                    <label class="schedule-label">Light on:</label>
+                    <input
+                      type="time"
+                      id="light-on-schedule"
+                      class="schedule-input"
+                      onchange="updateLightSchedule()"
+                    />
+                  </div>
+                </div>
+
+                <div class="schedule-group">
+                  <div class="schedule-item">
+                    <label class="schedule-label">Light off:</label>
+                    <input
+                      type="time"
+                      id="light-off-schedule"
+                      class="schedule-input"
+                      onchange="updateLightSchedule()"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Settings Tab -->
+      <div id="settings" class="tab-panel">
+        <div class="cards-grid">
+          <div class="card" style="position: relative">
+            <span
+              id="wifi-state"
+              class="status-badge"
+              style="
+                position: absolute;
+
+                right: 20px;
+                top: 10px;
+              "
+              >--</span
+            >
+            <h3 class="card-title">WiFi</h3>
+
+            <div class="input-group">
+              <label class="input-label">SSID</label>
+              <div class="password-wrapper">
+                <input
+                  type="text"
+                  id="wifi-ssid"
+                  class="input-field"
+                  placeholder="Network Name"
+                  onchange="
+                    document.getElementById('save-wifi-btn').style.display =
+                      'flex'
+                  "
+                />
+              </div>
+            </div>
+
+            <div class="input-group">
+              <label class="input-label">Password</label>
+              <div class="password-wrapper">
+                <input
+                  type="password"
+                  id="wifi-password"
+                  class="input-field"
+                  placeholder="Password"
+                  onchange="
+                    document.getElementById('save-wifi-btn').style.display =
+                      'flex'
+                  "
+                />
+                <button
+                  type="button"
+                  class="icon-btn"
+                  onclick="togglePassword('wifi-password')"
+                >
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="currentColor"
+                  >
+                    <path
+                      d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"
+                    />
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <button
+              id="save-wifi-btn"
+              class="tiny-btn"
+              onclick="
+                saveWifiConfig();
+                document.getElementById('save-wifi-btn').style.display = 'none';
+              "
+              title="save WiFi"
+              style="display: none"
+            >
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+              >
+                <path
+                  d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zm-5 16c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zm3-10H5V5h10v4z"
+                />
+              </svg>
+            </button>
+          </div>
+          <div class="card" style="position: relative">
+            <h3 class="card-title">Telegram Settings</h3>
+            <span
+              id="telegram-state"
+              class="status-badge"
+              style="position: absolute; right: 20px; top: 10px"
+              >--</span
+            >
+            <div class="input-group">
+              <label class="input-label">Bot Token</label>
+              <div style="display: flex; align-items: center; gap: 8px">
+                <div class="password-wrapper" style="flex: 1">
+                  <input
+                    type="password"
+                    id="telegram-token"
+                    class="input-field"
+                    placeholder="Bot Token"
+                    onchange="
+                      document.getElementById('save-token-btn').style.display =
+                        'flex'
+                    "
+                  />
+                  <button
+                    type="button"
+                    class="icon-btn"
+                    onclick="togglePassword('telegram-token')"
+                  >
+                    <svg
+                      width="20"
+                      height="20"
+                      viewBox="0 0 24 24"
+                      fill="currentColor"
+                    >
+                      <path
+                        d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"
+                      />
+                    </svg>
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  id="save-token-btn"
+                  class="tiny-btn"
+                  onclick="
+                    sendCommand(
+                      'set_token',
+                      document.getElementById('telegram-token').value,
+                    );
+                    this.style.display = 'none';
+                  "
+                  title="Save token"
+                  style="display: none"
+                >
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="currentColor"
+                  >
+                    <path
+                      d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zm-5 16c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zm3-10H5V5h10v4z"
+                    />
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <div class="control-item">
+              <div class="control-label">
+                <span class="control-name">Telegram Bot</span>
+                <span class="control-description"
+                  >Enable/disable notifications</span
+                >
+              </div>
+              <label class="toggle-switch">
+                <input type="checkbox" id="tg-switch" />
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+          </div>
+          <div class="card">
+            <h3 class="card-title">Telegram Users</h3>
+
+            <div class="input-group">
+              <label class="input-label">Current Users</label>
+              <div id="users-container" class="users-list">
+                <div class="user-card">
+                  <span>Loading users...</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="input-group">
+              <label class="input-label">Add New User</label>
+              <div class="input-with-button">
+                <input
+                  type="number"
+                  id="new-user-id"
+                  placeholder="Telegram Chat ID"
+                  onkeypress="if (event.key === 'Enter') addUser();"
+                />
+                <button
+                  class="add-user-btn"
+                  onclick="addUser()"
+                  title="Add user"
+                >
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="currentColor"
+                  >
+                    <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- OTA Tab -->
+      <div id="ota" class="tab-panel">
+        <div class="cards-grid">
+          <div class="card">
+            <h3 class="card-title">System Status</h3>
+            <div class="control-item">
+              <div class="control-label">
+                <span class="control-name">System Control</span>
+                <span class="control-description"
+                  >Enable/disable automation</span
+                >
+              </div>
+              <label class="toggle-switch">
+                <input type="checkbox" id="system-switch" />
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+            <div class="status-grid">
+              <div class="status-item">
+                <span>Humidifier:</span>
+                <span id="humidifier-state" class="status-badge">--</span>
+              </div>
+              <div class="status-item">
+                <span>Ventilation:</span>
+                <span id="ventilation-state" class="status-badge">--</span>
+              </div>
+              <div class="status-item">
+                <span>Light:</span>
+                <span id="current-mode-text" class="status-badge">--</span>
+              </div>
+            </div>
+            <div class="control-item">
+              <div class="control-label">
+                <span class="control-name">Uptime</span>
+                <span class="control-description">System running time</span>
+              </div>
+              <div id="uptime">--</div>
+            </div>
+
+            <div class="control-item">
+              <div class="control-label">
+                <span class="control-name">Memory Usage</span>
+                <span class="control-description">RAM utilization</span>
+              </div>
+              <div id="memory-text">--</div>
+            </div>
+
+            <div class="progress-bar">
+              <div
+                class="progress-fill"
+                id="memory-bar"
+                style="width: 0%"
+              ></div>
+            </div>
+
+            <div class="control-item">
+              <div class="control-label">
+                <span class="control-name">Firmware Version</span>
+                <span class="control-description">Current system version</span>
+              </div>
+              <div id="version">--</div>
+            </div>
+
+            <div class="control-item">
+              <div class="control-label">
+                <span class="control-name">RTC Time</span>
+                <span class="control-description">Real-time clock</span>
+              </div>
+              <div class="rtc-simple">
+                <span id="rtc" class="rtc-value">--:--:--</span>
+                <div class="rtc-edit">
+                  <input
+                    type="time"
+                    id="rtc-time"
+                    class="rtc-time-field"
+                    step="1"
+                  />
+                  <button class="rtc-save-btn" onclick="save_rtc()">
+                    <svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="currentColor"
+                    >
+                      <path
+                        d="M21,7L9,19L3.5,13.5L4.91,12.09L9,16.17L19.59,5.59L21,7Z"
+                      />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <h3 class="card-title">Firmware Update</h3>
+
+            <div class="ota-status">
+              <div class="stat-row">
+                <span>Current Version:</span>
+                <span id="current-version">--</span>
+              </div>
+              <div class="stat-row">
+                <span>Partition:</span>
+                <span id="current-partition">--</span>
+              </div>
+              <div class="stat-row">
+                <span>OTA Pending:</span>
+                <span id="ota-pending">--</span>
+              </div>
+              <div class="stat-row">
+                <span>Rollback Countdown:</span>
+                <span id="rollback-countdown">--</span>
+              </div>
+            </div>
+
+            <div id="upload-progress">
+              <div class="progress-bar">
+                <div
+                  id="upload-progress-bar"
+                  class="progress-fill"
+                  style="width: 0%"
+                ></div>
+              </div>
+            </div>
+
+            <div class="input-group">
+              <label class="input-label">Select Firmware File</label>
+              <input
+                type="file"
+                id="firmware-file"
+                accept=".bin"
+                class="input-field"
+                style="padding: 8px"
+              />
+            </div>
+
+            <div style="display: flex; gap: 10px; margin-top: 15px">
+              <button class="btn" onclick="uploadFirmware()" style="flex: 1">
+                Upload & Update
+              </button>
+              <button
+                class="btn"
+                onclick="confirmOTA()"
+                style="flex: 1"
+                id="confirm-ota-btn"
+                style="display: none"
+              >
+                Confirm Update
+              </button>
+              <button
+                class="btn"
+                onclick="cancelOTA()"
+                style="flex: 1"
+                id="cancel-ota-btn"
+                style="display: none"
+              >
+                Cancel Update
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sensors Tab -->
+      <div id="sensors-tune" class="tab-panel">
+        <div class="cards-grid">
+          <div class="card">
+            <h3 class="card-title">Main SHT31 Sensor</h3>
+
+            <div class="sensor-stats">
+              <div class="stat-row">
+                <span>Temperature:</span>
+                <span id="main-temp">-- °C</span>
+              </div>
+              <div class="stat-row">
+                <span>Humidity:</span>
+                <span id="main-hum">-- %</span>
+              </div>
+              <div class="stat-row">
+                <span>Success:</span>
+                <span id="main_success">0</span>
+              </div>
+              <div class="stat-row">
+                <span>Errors:</span>
+                <span id="main_error">0</span>
+              </div>
+            </div>
+            <div class="status-item">
+              <span>Main Sensor:</span>
+              <span id="main-sensor-state" class="status-badge">--</span>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 class="card-title">Additional SHT31 Sensor</h3>
+
+            <div class="sensor-stats">
+              <div class="stat-row">
+                <span>Temperature:</span>
+                <span id="add-temp">-- °C</span>
+              </div>
+              <div class="stat-row">
+                <span>Humidity:</span>
+                <span id="add-hum">-- %</span>
+              </div>
+              <div class="stat-row">
+                <span>Success:</span>
+                <span id="add_success">0</span>
+              </div>
+              <div class="stat-row">
+                <span>Errors:</span>
+                <span id="add_error">0</span>
+              </div>
+            </div>
+            <div class="status-item">
+              <span>Additional Sensor:</span>
+              <span id="additional-sensor-state" class="status-badge">--</span>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 class="card-title">Soil ds18b20 Sensor</h3>
+
+            <div class="sensor-stats">
+              <div class="stat-row">
+                <span>Soil temperature:</span>
+                <span id="soil-sensor-temp">-- °C</span>
+              </div>
+              <div class="stat-row">
+                <span>Success:</span>
+                <span id="soil-success">0</span>
+              </div>
+              <div class="stat-row">
+                <span>Errors:</span>
+                <span id="soil-error">0</span>
+              </div>
+            </div>
+            <div class="status-item">
+              <span>Soil Sensor:</span>
+              <span id="soil-sensor-state" class="status-badge">--</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      let currentTab = "dashboard";
+      let systemData = {};
+
+      let data_url = "/api/status";
+      let control_url = "/api/control";
+      let update_url = "/doUpdate";
+      let debug_url = "http://192.168.1.93";
+
+      let debug = true;
+
+      if (debug) {
+        data_url = debug_url + data_url;
+        control_url = debug_url + control_url;
+        update_url = debug_url + update_url;
+      }
+
+      document.addEventListener("DOMContentLoaded", function () {
+        setupEventListeners();
+        loadInitialData();
+        setInterval(updateDashboardData, 1000);
+      });
+
+      function setupEventListeners() {
+        document.querySelectorAll(".nav-tab").forEach((tab) => {
+          tab.addEventListener("click", function () {
+            switchTab(this.dataset.tab);
+          });
+        });
+
+        document
+          .getElementById("system-switch")
+          ?.addEventListener("change", toggleSystem);
+        document
+          .getElementById("tg-switch")
+          ?.addEventListener("change", toggleTG);
+
+        document.getElementById("rtc")?.addEventListener("click", function () {
+          const editor = document.querySelector(".rtc-edit");
+          const display = document.getElementById("rtc");
+
+          const h = systemData.rtc_hour.toString().padStart(2, "0");
+          const m = systemData.rtc_minute.toString().padStart(2, "0");
+
+          document.getElementById("rtc-time").value = `${h}:${m}`;
+
+          display.style.display = "none";
+          editor.classList.add("active");
+          document.getElementById("rtc-time").focus();
+        });
+      }
+
+      async function loadInitialData() {
+        try {
+          systemData = await fetchData(data_url);
+          initializeAllTabs();
+          updateDashboard(systemData);
+        } catch (error) {
+          console.error("Failed to load data:", error);
+        }
+      }
+
+      async function updateDashboardData() {
+        try {
+          const data = await fetchData(data_url);
+          systemData = data;
+          updateOTAInfo(data);
+          updateDashboard(data);
+          updateUsersTab();
+        } catch (error) {
+          console.error("Update failed:", error);
+        }
+      }
+
+      function updateDashboard(data) {
+        // Update RTC
+        managertc(data);
+
+        // Update sensor values
+        updateSensorValue("temperature", data.temperature);
+        updateSensorValue("humidity", data.humidity);
+        updateSensorValue("soil-temp", data.soil_temp);
+
+        const t = data.temperature;
+        const h = data.humidity;
+        const vpdValue =
+          0.61078 * Math.exp((17.27 * t) / (t + 237.3)) * (1 - h / 100);
+        document.getElementById("vpd").textContent =
+          parseFloat(vpdValue).toFixed(2);
+
+        // Update main sensor values
+        updateSensorValue("main-temp", data.main_temp, "°C");
+        updateSensorValue("main-hum", data.main_hum, "%");
+        updateSensorValue("add-temp", data.add_temp, "°C");
+        updateSensorValue("add-hum", data.add_hum, "%");
+
+        // Update target values
+        updateSensorValue("target-temp", data.target_temp, "°C");
+        updateSensorValue("target-hum", data.target_hum, "%");
+
+        // Update control values
+        updateControlValue("control-temp-value", data.target_temp);
+        updateControlValue("control-hum-value", data.target_hum);
+        updateControlValue("control-min-temp-value", data.min_temp);
+        updateControlValue("control-max-temp-value", data.max_temp);
+        updateControlValue("control-min-hum-value", data.min_hum);
+        updateControlValue("control-max-hum-value", data.max_hum);
+
+        // Update device states
+        updateDeviceStatus("humidifier-state", data.humidifier, "ON", "OFF");
+        updateDeviceStatus("ventilation-state", data.ventilation, "ON", "OFF");
+
+        // Update system status
+        updateDeviceStatus(
+          "wifi-state",
+          data.wifi_connected,
+          "CONNECTED",
+          "DISCONNECTED",
+        );
+        updateDeviceStatus(
+          "main-sensor-state",
+          data.main_sht31_active,
+          "ACTIVE",
+          "INACTIVE",
+        );
+        updateDeviceStatus(
+          "additional-sensor-state",
+          data.add_sht31_active,
+          "ACTIVE",
+          "INACTIVE",
+        );
+        updateDeviceStatus(
+          "soil-sensor-state",
+          data.soil_active,
+          "ACTIVE",
+          "INACTIVE",
+        );
+
+        if (data.telegram_token_valid) {
+          updateDeviceStatus(
+            "telegram-state",
+            data.telegram_connected,
+            "CONNECTED",
+            "DISCONNECTED",
+          );
+        } else {
+          updateDeviceStatus(
+            "telegram-state",
+            data.telegram_token_valid,
+            "CONNECTED",
+            "INVALID TOKEN",
+          );
+        }
+
+        // Update system info
+        document.getElementById("uptime").textContent = formatUptime(
+          data.system_uptime,
+        );
+        document.getElementById("version").textContent = data.version;
+
+        // Memory usage
+        if (data.total_memory && data.free_heap) {
+          const used = data.total_memory - data.free_heap;
+          const percent = Math.round((used / data.total_memory) * 100);
+          document.getElementById("memory-bar").style.width = percent + "%";
+          document.getElementById("memory-text").textContent = `${Math.round(
+            used / 1024,
+          )} / ${Math.round(data.total_memory / 1024)} KB (${percent}%)`;
+        }
+
+        // Update toggles
+        const systemSwitch = document.getElementById("system-switch");
+        const tgSwitch = document.getElementById("tg-switch");
+        if (systemSwitch) systemSwitch.checked = data.system_enabled || false;
+        if (tgSwitch) tgSwitch.checked = data.telegram_enabled || false;
+
+        // Update sensor statistics
+        document.getElementById("main_success").textContent =
+          data.main_success || "0";
+        document.getElementById("main_error").textContent =
+          data.main_error || "0";
+        document.getElementById("add_success").textContent =
+          data.add_success || "0";
+        document.getElementById("add_error").textContent =
+          data.add_error || "0";
+        document.getElementById("soil-sensor-temp").textContent =
+          data.soil_temp.toFixed(1) + "°C";
+        document.getElementById("soil-success").textContent = data.soil_success;
+        document.getElementById("soil-error").textContent = data.soil_error;
+
+        // Update quantumboard
+        document.getElementById("current-mode-text").textContent =
+          data.light_mode ? "☀️" : "🌜";
+
+        // Update schedule inputs if not focused
+        const lightOnSchedule = document.getElementById("light-on-schedule");
+        const lightOffSchedule = document.getElementById("light-off-schedule");
+
+        if (document.activeElement !== lightOnSchedule) {
+          lightOnSchedule.value = `${data.light_on_hour.toString().padStart(2, "0")}:${data.light_on_minute.toString().padStart(2, "0")}`;
+        }
+
+        if (document.activeElement !== lightOffSchedule) {
+          lightOffSchedule.value = `${data.light_off_hour.toString().padStart(2, "0")}:${data.light_off_minute.toString().padStart(2, "0")}`;
+        }
+      }
+
+      function switchTab(tabName) {
+        document.querySelectorAll(".nav-tab, .tab-panel").forEach((el) => {
+          el.classList.remove("active");
+        });
+        document
+          .querySelector(`[data-tab="${tabName}"]`)
+          .classList.add("active");
+        document.getElementById(tabName).classList.add("active");
+        currentTab = tabName;
+      }
+
+      function initializeAllTabs() {
+        if (!systemData) return;
+
+        // Initialize sensor config inputs
+        if (systemData.main_frequency) {
+          document.getElementById("main_frequency").value =
+            systemData.main_frequency;
+        }
+        if (systemData.main_timeout) {
+          document.getElementById("main_timeout").value =
+            systemData.main_timeout;
+        }
+        if (systemData.main_measurement_delay) {
+          document.getElementById("main_measurement_delay").value =
+            systemData.main_measurement_delay;
+        }
+        if (systemData.main_power_delay) {
+          document.getElementById("main_power_delay").value =
+            systemData.main_power_delay;
+        }
+
+        if (systemData.add_frequency) {
+          document.getElementById("add_frequency").value =
+            systemData.add_frequency;
+        }
+        if (systemData.add_timeout) {
+          document.getElementById("add_timeout").value = systemData.add_timeout;
+        }
+        if (systemData.add_measurement_delay) {
+          document.getElementById("add_measurement_delay").value =
+            systemData.add_measurement_delay;
+        }
+        if (systemData.add_power_delay) {
+          document.getElementById("add_power_delay").value =
+            systemData.add_power_delay;
+        }
+
+        // Initialize settings
+        if (systemData.wifi_ssid) {
+          document.getElementById("wifi-ssid").value = systemData.wifi_ssid;
+        }
+        if (systemData.wifi_password) {
+          document.getElementById("wifi-password").value =
+            systemData.wifi_password;
+        }
+        if (systemData.ap_ssid) {
+          document.getElementById("ap-ssid").value = systemData.ap_ssid;
+        }
+        if (systemData.ap_password) {
+          document.getElementById("ap-password").value = systemData.ap_password;
+        }
+        if (systemData.telegram_token) {
+          document.getElementById("telegram-token").value =
+            systemData.telegram_token;
+        }
+      }
+
+      function updateUsersTab() {
+        const container = document.getElementById("users-container");
+
+        if (!systemData.users || systemData.users.length === 0) {
+          container.innerHTML = '<div class="user-card">No users</div>';
+          return;
+        }
+
+        let html = "";
+        systemData.users.forEach((userId) => {
+          html += `
+      <div class="user-card">
+        <div>User ID: ${userId}</div>
+        <button class="tiny-btn" onclick="deleteUser(${userId})" title="Delete user">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>
+          </svg>
+        </button>
+      </div>
+    `;
+        });
+
+        container.innerHTML = html;
+      }
+
+      function updateOTAInfo(data) {
+        if (!data) return;
+
+        document.getElementById("current-version").textContent =
+          data.version || "--";
+        document.getElementById("current-partition").textContent =
+          data.current_partition || "--";
+        document.getElementById("ota-pending").textContent =
+          data.ota_needs_confirmation ? "Yes" : "No";
+        document.getElementById("rollback-countdown").textContent =
+          data.ota_rollback_countdown || "--";
+
+        const confirmBtn = document.getElementById("confirm-ota-btn");
+        const cancelBtn = document.getElementById("cancel-ota-btn");
+
+        if (confirmBtn)
+          confirmBtn.style.display = data.ota_needs_confirmation
+            ? "inline-flex"
+            : "none";
+        if (cancelBtn)
+          cancelBtn.style.display = data.ota_needs_confirmation
+            ? "inline-flex"
+            : "none";
+      }
+
+      // Control Functions
+
+      function updateLightSchedule() {
+        const light_on_shedule = document
+          .getElementById("light-on-schedule")
+          .value.split(":");
+        const light_on_hour = light_on_shedule[0];
+        const light_on_minute = light_on_shedule[1];
+
+        const light_off_schedule = document
+          .getElementById("light-off-schedule")
+          .value.split(":");
+        const light_off_hour = light_off_schedule[0];
+        const light_off_minute = light_off_schedule[1];
+
+        sendCommand(
+          "set_light_schedule",
+          light_on_hour +
+            " " +
+            light_on_minute +
+            " " +
+            light_off_hour +
+            " " +
+            light_off_minute,
+        );
+      }
+
+      // RTC Functions
+      function managertc(data) {
+        const h = data.rtc_hour.toString().padStart(2, "0");
+        const m = data.rtc_minute.toString().padStart(2, "0");
+        const s = data.rtc_second.toString().padStart(2, "0");
+        document.getElementById("rtc").textContent = `${h}:${m}:${s}`;
+      }
+
+      function save_rtc() {
+        const timeValue = document.getElementById("rtc-time").value;
+        if (!timeValue) return;
+
+        const [hours, minutes] = timeValue.split(":").map(Number);
+
+        sendCommand(
+          "set_rtc_time",
+          hours.toString() + " " + minutes.toString(),
+        );
+
+        document.querySelector(".rtc-edit").classList.remove("active");
+        document.getElementById("rtc").style.display = "inline-block";
+      }
+
+      // Utility Functions
+      async function fetchData(url) {
+        try {
+          const response = await fetch(url);
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          return await response.json();
+        } catch (error) {
+          console.error("Fetch error:", error);
+          return {};
+        }
+      }
+
+      async function sendCommand(command, value = "") {
+        try {
+          const payload = value ? `${command} ${value}\n` : `${command}\n`;
+
+          const response = await fetch(control_url, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain" },
+            body: payload,
+          });
+
+          const result = await response.json();
+
+          // Refresh data
+          setTimeout(() => loadInitialData(), 2000);
+        } catch (error) {}
+      }
+
+      function updateSensorValue(elementId, value, unit) {
+        const element = document.getElementById(elementId);
+        if (element && value !== undefined) {
+          element.textContent = value.toFixed(1) + (unit || "");
+        }
+      }
+
+      function updateControlValue(elementId, value) {
+        const element = document.getElementById(elementId);
+        if (
+          element &&
+          value !== undefined &&
+          document.activeElement !== element
+        ) {
+          element.textContent = value.toFixed(1);
+        }
+      }
+
+      function updateDeviceStatus(elementId, condition, trueText, falseText) {
+        const element = document.getElementById(elementId);
+        if (element) {
+          element.textContent = condition ? trueText : falseText;
+          element.className = condition
+            ? "status-badge badge-ok"
+            : "status-badge badge-error";
+        }
+      }
+
+      function formatUptime(seconds) {
+        if (!seconds) return "--";
+        const days = Math.floor(seconds / 86400);
+        const hours = Math.floor((seconds % 86400) / 3600);
+        const mins = Math.floor((seconds % 3600) / 60);
+        const secs = seconds % 60;
+        return `${days}d ${hours}h ${mins}m ${secs}s`;
+      }
+
+      // Settings Functions
+      function saveWifiConfig() {
+        const ssid = document.getElementById("wifi-ssid").value;
+        const password = document.getElementById("wifi-password").value;
+
+        if (!ssid) {
+          alert("Please enter SSID");
+          return;
+        }
+
+        sendCommand("set_wifi", `${ssid} ${password}`);
+      }
+
+      function saveAPConfig() {
+        const ssid = document.getElementById("ap-ssid").value;
+        const password = document.getElementById("ap-password").value;
+
+        if (!ssid) {
+          alert("Please enter AP SSID");
+          return;
+        }
+
+        sendCommand("set_ap", `${ssid} ${password}`);
+      }
+
+      function saveMainSensorConfig() {
+        const frequency = document.getElementById("main_frequency").value;
+        const timeout = document.getElementById("main_timeout").value;
+        const measurementDelay = document.getElementById(
+          "main_measurement_delay",
+        ).value;
+        const powerDelay = document.getElementById("main_power_delay").value;
+
+        if (!frequency || !timeout) {
+          alert("Please fill required fields");
+          return;
+        }
+
+        sendCommand(
+          "set_main_sensor_config",
+          `${frequency} ${timeout} ${measurementDelay} ${powerDelay}`,
+        );
+      }
+
+      // User Management
+      function addUser() {
+        const chatId = document.getElementById("new-user-id").value;
+        if (!chatId) {
+          alert("Please enter chat ID");
+          return;
+        }
+
+        sendCommand("add_user", chatId);
+        document.getElementById("new-user-id").value = "";
+      }
+
+      function deleteUser(userId) {
+        if (confirm("Delete this user?")) {
+          sendCommand("delete_user", userId);
+        }
+      }
+
+      // OTA Functions
+      function uploadFirmware() {
+        const fileInput = document.getElementById("firmware-file");
+        const file = fileInput.files[0];
+
+        if (!file) {
+          alert("Please select firmware file");
+          return;
+        }
+
+        if (!file.name.endsWith(".bin")) {
+          alert("Please select a .bin file");
+          return;
+        }
+
+        if (file.size > 1.5 * 1024 * 1024) {
+          alert("File too large. Max 1.5MB");
+          return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = function (e) {
+          const firmwareData = e.target.result;
+          const xhr = new XMLHttpRequest();
+          const progressBar = document.getElementById("upload-progress-bar");
+          const progressContainer = document.getElementById("upload-progress");
+
+          progressContainer.style.display = "block";
+          progressBar.style.width = "0%";
+
+          xhr.upload.addEventListener("progress", function (e) {
+            if (e.lengthComputable) {
+              const percent = (e.loaded / e.total) * 100;
+              progressBar.style.width = percent + "%";
+            }
+          });
+
+          xhr.addEventListener("load", function () {
+            progressContainer.style.display = "none";
+            if (xhr.status === 200) {
+              alert("Update successful! Rebooting...");
+              setTimeout(() => {
+                window.location.reload();
+              }, 10000);
+            } else {
+              alert("Upload failed: " + xhr.responseText);
+            }
+          });
+
+          xhr.addEventListener("error", function () {
+            progressContainer.style.display = "none";
+            alert("Upload failed - network error");
+          });
+
+          xhr.open("POST", update_url);
+          xhr.send(firmwareData);
+        };
+
+        reader.onerror = function () {
+          alert("Error reading file");
+        };
+
+        reader.readAsArrayBuffer(file);
+      }
+
+      function confirmOTA() {
+        if (confirm("Confirm OTA update?")) {
+          sendCommand("confirmota");
+        }
+      }
+
+      function cancelOTA() {
+        sendCommand("cancelota");
+      }
+
+      // System Control
+      function toggleSystem() {
+        const enabled = document.getElementById("system-switch").checked;
+        sendCommand(enabled ? "enable" : "disable");
+      }
+
+      function toggleTG() {
+        const enabled = document.getElementById("tg-switch").checked;
+        sendCommand(enabled ? "tg_on" : "tg_off");
+      }
+
+      // UI Helpers
+      function togglePassword(fieldId) {
+        const field = document.getElementById(fieldId);
+        const icon = field.parentNode.querySelector("svg");
+
+        if (field.type === "password") {
+          field.type = "text";
+          icon.innerHTML =
+            '<path d="M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46C3.08 8.3 1.78 10.02 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78l3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z" fill="currentColor"/>';
+        } else {
+          field.type = "password";
+          icon.innerHTML =
+            '<path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z" fill="currentColor"/>';
+        }
+      }
+
+      // Keyboard shortcuts
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && document.querySelector(".rtc-edit.active")) {
+          document.querySelector(".rtc-edit").classList.remove("active");
+          document.getElementById("rtc").style.display = "inline-block";
+        }
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,5 @@
+build/
+.vscode
+.chrome_dbg_profile
+managed_components
+dependencies.lock

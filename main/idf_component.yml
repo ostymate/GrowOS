@@ -1,0 +1,3 @@
+dependencies:
+  longwires:
+    git: https://github.com/ostymate/longwires.git
