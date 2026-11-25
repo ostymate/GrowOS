@@ -1,42 +1,42 @@
 # GrowOS
 
-GrowOS is an ESP32 greenhouse climate controller built with ESP-IDF and FreeRTOS. It measures temperature and humidity, controls humidifier and ventilation relays, schedules grow lights, serves a responsive local dashboard, and optionally reports conditions through Telegram.
+GrowOS is a greenhouse climate controller for ESP32. It monitors temperature and humidity, controls ventilation and humidifiers, schedules grow lights, and provides a local web dashboard.
 
 ![GrowOS wiring scheme](scheme.svg)
 
-## Highlights
+## Features
 
-- Averaged readings from two SHT3x sensors, plus DS18B20 soil temperature
-- DS3231 real-time clock and configurable grow-light schedule
-- Humidifier and ventilation control with configurable thresholds
-- Safe mode if both primary sensors fail
-- Local web dashboard and HTTP control API
-- Wi-Fi station/AP setup and automatic station reconnect
-- Telegram commands, authorized users, alerts, and reboot notifications
-- CRC-protected configuration stored in ESP32 NVS
-- OTA uploads for ESP32 partition `ota_0` / `ota_1`, rollback protection, and factory reset
+- Two SHT3x environmental sensors
+- DS18B20 soil-temperature sensor
+- DS3231 real-time clock
+- Grow-light scheduling
+- Automatic ventilation and humidifier control
+- Local web dashboard
+- Wi-Fi configuration
+- Telegram notifications and commands
+- OTA firmware updates with rollback protection
+- CRC-protected settings stored in NVS
+- Factory reset support
 
 ## Hardware
 
-GrowOS targets an ESP32 and uses the ESP-IDF sensor/component APIs through the `longwires` dependency.
-
 | Function | GPIO |
 |---|---:|
-| Factory reset button | 0 |
+| Factory reset | 0 |
 | Humidifier relay | 4 |
 | Grow-light relay | 17 |
 | Ventilation relay | 19 |
 | Main sensor power | 5 |
 | Additional sensor power | 23 |
-| Soil sensor data | 18 |
+| Soil sensor | 18 |
 | DS3231 SDA | 21 |
 | DS3231 SCL | 22 |
 | SHT3x SDA | 25 |
 | SHT3x SCL | 26 |
 
-GPIO assignments are defined in [`main/config.h`](main/config.h). All relays should be wired through an appropriately rated relay or MOSFET driver; do not connect mains or high-current loads directly to ESP32 GPIO pins.
+GPIO assignments can be changed in [`main/config.h`](main/config.h). Use suitable relay or MOSFET modules for mains-powered equipment.
 
-## Default climate settings
+## Default settings
 
 | Setting | Default |
 |---|---:|
@@ -49,145 +49,105 @@ GPIO assignments are defined in [`main/config.h`](main/config.h). All relays sho
 | Light on | 05:30 |
 | Light off | 23:30 |
 
-The application is disabled by default until enabled from the web interface or through a Telegram/HTTP command.
-
 ## Build and flash
 
 ### Requirements
 
 - ESP-IDF 5.x
 - CMake
-- Python 3 and `pip`
-- A serial adapter with a USB data cable
+- Python 3
+- A USB serial cable
 
-ESP-IDF Component Manager installs [`ostymate/longwires`](https://github.com/ostymate/longwires), which provides the sensor and RTC helpers used by this project.
+### Commands
 
 ```bash
+git clone https://github.com/ostymate/GrowOS.git
+cd GrowOS
 idf.py set-target esp32
 idf.py build
 idf.py -p <SERIAL_PORT> flash monitor
 ```
 
-Set `<SERIAL_PORT>` to the ESP32 serial device, for example `/dev/ttyUSB0` or `COM5`.
+Replace `<SERIAL_PORT>` with your ESP32 port, such as `/dev/ttyUSB0` or `COM5`.
 
-The build runs `scripts/make_interface.py`. It installs `minify-html` if needed, minifies `main/web_interface/main.html`, GZIP-compresses it, disables source debug mode, and generates `main/web_interface/main.html.gzip.h` for embedding in the firmware.
+ESP-IDF automatically installs the `longwires` component dependency used by the sensor drivers.
 
 ## Wi-Fi setup
 
-If valid Wi-Fi credentials are not present in NVS, GrowOS starts a fallback access point and the local web server is available over HTTP.
+On first boot—or when saved credentials are unavailable—GrowOS opens a fallback access point:
 
-| Setting | Default |
-|---|---|
-| AP SSID | `GR0S` |
-| AP password | `qLac0-12` |
-| AP IP address | `192.168.4.1` |
+- **SSID:** `GR0S`
+- **Password:** `qLac0-12`
+- **Address:** `192.168.4.1`
 
-After setting station credentials, GrowOS switches to STA mode. Change the default fallback credentials in [`main/wifi_manager/wifi_manager.h`](main/wifi_manager/wifi_manager.h), especially on a shared network.
+Connect to the access point and open `http://192.168.4.1/` in a browser. Use the dashboard to enter your Wi-Fi network credentials.
 
-The Wi-Fi monitor retries the STA connection and restarts the device if a connection is not established for five minutes.
+The fallback credentials are defined in [`main/wifi_manager/wifi_manager.h`](main/wifi_manager/wifi_manager.h).
 
-## Web interface and API
+## Using the web dashboard
 
-Open `http://192.168.4.1/` while connected to the fallback AP, or open the ESP32's station IP address after STA configuration.
+After Wi-Fi setup, open the ESP32's IP address shown in the dashboard or serial monitor.
 
-| Method | Route | Purpose |
-|---|---|---|
-| `GET` | `/` | Embedded GrowOS dashboard |
-| `GET` | `/api/status` | Live sensors, relay states, Wi-Fi, memory, RTC, and OTA state |
-| `POST` | `/api/control` | Run a GrowOS text command |
-| `POST` | `/doUpdate` | Upload an ESP32 firmware binary |
+The dashboard lets you:
 
-The control endpoint expects plain text in `command value` format:
+- View temperature and humidity
+- Check sensor and relay status
+- Change climate thresholds
+- Configure the grow-light schedule
+- Set Wi-Fi credentials
+- Configure Telegram
+- Upload firmware updates
 
-```bash
-curl -X POST http://<ESP_IP>/api/control --data-binary 'enable'
-curl -X POST http://<ESP_IP>/api/control --data-binary 'temp 24'
-curl -X POST http://<ESP_IP>/api/control --data-binary 'set_light_schedule 6 30 22 30'
-```
+## Telegram
 
-Useful commands include:
+1. Create a Telegram bot and copy its token.
+2. Send a message to the bot to obtain your Telegram chat ID.
+3. Add the chat ID from the dashboard or with `add_user <CHAT_ID>`.
+4. Set the bot token and enable Telegram.
 
-| Command | Example | Effect |
-|---|---|---|
-| `enable` / `disable` | `enable` | Enable or disable climate control |
-| `temp` | `temp 24` | Set target temperature |
-| `hum` | `hum 55` | Set target humidity |
-| `mintemp` / `maxtemp` | `maxtemp 28` | Set temperature alert thresholds |
-| `minhum` / `maxhum` | `minhum 45` | Set humidity alert thresholds |
-| `set_light_schedule` | `set_light_schedule 6 30 22 30` | Set light on/off hour and minute |
-| `set_rtc_time` | `set_rtc_time 14 25` | Set DS3231 time |
-| `set_wifi` | `set_wifi MySSID MyPassword` | Switch to a station network |
-| `tg_on` / `tg_off` | `tg_on` | Enable or disable Telegram |
-| `set_token` | `set_token <BOT_TOKEN>` | Store the Telegram bot token |
-| `add_user` / `delete_user` | `add_user 123456789` | Manage authorized Telegram chat IDs |
-| `reboot` / `confirm` | `reboot` then `confirm` | Reboot after confirmation |
-| `confirmota` / `cancelota` | `confirmota` | Confirm or cancel a pending OTA update |
-
-> The HTTP API and fallback AP do not currently implement authentication. Only expose GrowOS on a trusted local network.
+GrowOS can send climate alerts, safe-mode warnings, and reboot reasons.
 
 ## OTA updates
 
-The partition layout is defined in [`partitions.csv`](partitions.csv):
-
-| Partition | Type | Size |
-|---|---|---:|
-| `nvs` | Data | 24 KB |
-| `phy_init` | Data | 4 KB |
-| `otadata` | OTA metadata | 8 KB |
-| `ota_0` | Application | 1.5 MB |
-| `ota_1` | Application | 1.5 MB |
-
-Build and upload an OTA image:
+Build the firmware and upload `build/growos.bin` through the dashboard or API:
 
 ```bash
 idf.py build
 curl -F "file=@build/growos.bin" http://<ESP_IP>/doUpdate
 ```
 
-After upload, the firmware switches partitions and reboots. Confirm the new firmware with `confirmota` or cancel with `cancelota`; GrowOS also starts a countdown for automatic rollback and tracks quick reboots after a pending OTA.
+GrowOS provides rollback protection after an OTA update. Confirm the working firmware with `confirmota`, or cancel the update with `cancelota`.
 
-## Telegram
+| Partition | Size |
+|---|---:|
+| `nvs` | 24 KB |
+| `phy_init` | 4 KB |
+| `otadata` | 8 KB |
+| `ota_0` | 1.5 MB |
+| `ota_1` | 1.5 MB |
 
-1. Create a Telegram bot and copy its bot token.
-2. Add your Telegram chat ID with `add_user <CHAT_ID>`.
-3. Save the token with `set_token <BOT_TOKEN>`.
-4. Enable Telegram with `tg_on`.
+## Factory reset
 
-Authorized users can run the same command parser. GrowOS sends reboot, temperature, humidity, and safe-mode notifications to them.
-
-## Safe mode and factory reset
-
-If both SHT3x sensors fail, GrowOS enters safe mode. After 60 seconds, the humidifier and ventilation outputs are turned off and grow lights are disabled until sensor readings recover.
-
-To erase all NVS configuration and restart, hold the factory-reset button on GPIO 0 for 5 seconds.
+Hold the factory-reset button on **GPIO 0** for **5 seconds**. GrowOS will erase its saved configuration and restart.
 
 ## Project structure
 
 ```text
 GrowOS/
 ├── main/
-│   ├── main.c                 Application entry point and FreeRTOS tasks
-│   ├── config.h               GPIO, timing, task, and default settings
-│   ├── data_structures.h      Shared configuration and runtime state
-│   ├── OTA/                   OTA upload and rollback protection
-│   ├── commands/              Web/Telegram command processing
-│   ├── tg_bot/                Telegram API integration
-│   ├── webserver/             ESP-IDF HTTP server and routes
-│   ├── web_interface/         HTML dashboard and generated GZIP header
-│   └── wifi_manager/          AP/STA setup and connection monitoring
-├── scripts/
-│   └── make_interface.py      Minify/compress HTML at build time
-├── CMakeLists.txt             ESP-IDF project definition
-├── main/CMakeLists.txt        Component sources and build target
-├── main/idf_component.yml     External component dependencies
+│   ├── main.c                 Main application and control tasks
+│   ├── config.h               Pins and default settings
+│   ├── OTA/                   Firmware updates and rollback
+│   ├── commands/              Web and Telegram commands
+│   ├── tg_bot/                Telegram integration
+│   ├── web_interface/         Local dashboard
+│   ├── webserver/             HTTP server
+│   └── wifi_manager/          Wi-Fi setup
+├── scripts/make_interface.py  Builds the embedded dashboard
 ├── partitions.csv             OTA partition layout
-├── sdkconfig                  ESP-IDF configuration
-└── scheme.svg                 Wiring diagram
+├── scheme.svg                 Wiring diagram
+└── sdkconfig                  ESP-IDF configuration
 ```
-
-## Runtime flow
-
-`app_main()` initializes NVS and rollback protection, loads configuration, creates FreeRTOS tasks, initializes Wi-Fi, and starts the HTTP server. `main_logic_task` reads the two SHT3x sensors and DS18B20, reads the DS3231 clock, computes climate state, and drives the relays. State and configuration are shared through `global_state`, `global_config`, and `global_mutex`; persisted settings are saved by `nvs_updater_task`.
 
 ## License
 
