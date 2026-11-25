@@ -2,8 +2,6 @@
 
 GrowOS is an ESP32-based greenhouse climate controller built with ESP-IDF. It monitors temperature and humidity, controls grow lights and ventilation equipment, provides a local web interface, and supports Telegram alerts and commands.
 
-**Current firmware:** `1.7.5`
-
 ## Features
 
 - Dual temperature and humidity sensor support
@@ -122,6 +120,14 @@ The build runs `scripts/make_interface.py`, which minifies the HTML/CSS/JavaScri
 ## Wi-Fi setup
 
 GrowOS starts a Wi-Fi manager and web server after initialization. Configure network credentials through the web interface or supported configuration commands.
+AP creds: 
+SSID: GR0S
+password: qLac0-12
+ip: 192.161.4.1
+
+after wifi setup AP turns off automatically 
+
+
 
 ## Telegram integration
 
