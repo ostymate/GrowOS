@@ -29,6 +29,10 @@ GrowOS is an ESP32-based greenhouse climate controller built with ESP-IDF. It mo
 - ESP-IDF
 - FreeRTOS
 
+### Wiring scheme
+
+![GrowOS wiring scheme](scheme.svg)
+
 ### Default GPIO configuration
 
 | Function | GPIO |
