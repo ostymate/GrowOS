@@ -18,7 +18,6 @@
 #include "commands_processing.h"
 #include "config.h"
 
-
 const char *mutex_error = "System is busy. try again!";
 
 // Command processing with simple format: command value\n
@@ -152,6 +151,63 @@ bool process_command(const char *command, const char *value, char *response, siz
       return false;
     }
   }
+
+  else if (strcmp(command, "help") == 0)
+  {
+    snprintf(response, response_size,
+             "enable | disable - turn system on/off\n"
+             "status - full system summary\n"
+             "reboot - reboot device\n"
+             "temp 25.5 - set temperature\n"
+             "hum 55 - set humidity\n"
+             "mintemp 18 - set minimum temperature\n"
+             "maxtemp 28 - set maximum temperature\n"
+             "minhum 40 - set minimum humidity\n"
+             "maxhum 70 - set maximum humidity\n"
+             "set_light_schedule <HH> <MM> <HH> <MM>\n"
+             "set_rtc_time <HH> <MM>\n");
+    return true;
+  }
+  else if (strcmp(command, "status") == 0)
+  {
+    snprintf(response, response_size,
+             "System: %s\n"
+             "Temp: %.1f C (target %.1f, min %.1f, max %.1f)\n"
+             "Hum:  %.1f %% (target %.1f, min %.1f, max %.1f)\n"
+             "Main sensor: %.1f C / %.1f %% %s\n"
+             "Additional sensor: %.1f C / %.1f %% %s\n"
+             "Soil sensor: %.1f C %s\n"
+             "Humidifier: %s | Ventilation: %s | Light: %s\n"
+             "Light schedule: ON %02u:%02u - OFF %02u:%02u\n"
+             "RTC: %02u:%02u [%s]\n",
+             global_config.system_enabled ? "ENABLED" : "DISABLED",
+
+             global_state.temperature,
+             global_config.target_temp, global_config.min_temp, global_config.max_temp,
+             global_state.humidity,
+             global_config.target_hum, global_config.min_hum, global_config.max_hum,
+
+             ((float)main_sensor.temp_x10) / 10.0f,
+             ((float)main_sensor.hum),
+             main_ok ? "OK" : "ERR",
+             ((float)add_sensor.temp_x10) / 10.0f,
+             ((float)add_sensor.hum),
+             add_ok ? "OK" : "ERR",
+             ((float)soil_sensor.temp_x10) / 10.0f,
+             soil_sensor.temp_x10 != DS18B20_TEMP_NOT_MEASURED ? "OK" : "ERR",
+
+             global_state.humidifier ? "ON" : "OFF",
+             global_state.ventilation ? "ON" : "OFF",
+             global_state.light_mode ? "ON" : "OFF",
+
+             global_config.light_on_hour, global_config.light_on_minute,
+             global_config.light_off_hour, global_config.light_off_minute,
+             rtc_device.hour, rtc_device.minute,
+             rtc_ok ? "OK" : "INVALID");
+
+    return true;
+  }
+
   // Commands with values
   if (value && strlen(value) > 0)
   {
@@ -177,14 +233,14 @@ bool process_command(const char *command, const char *value, char *response, siz
     {
       uint8_t rtc_hour, rtc_minute;
       if (sscanf(value, "%" SCNu8 " %" SCNu8 "", &rtc_hour, &rtc_minute) == 2)
-      {        
-          update_hour = rtc_hour;
-          update_minute = rtc_minute;
-       
-          global_state.need_to_update_rtc = true;
-         
-          snprintf(response, response_size, "time set: %d:%d", rtc_hour, rtc_minute);
-          return true;
+      {
+        update_hour = rtc_hour;
+        update_minute = rtc_minute;
+
+        global_state.need_to_update_rtc = true;
+
+        snprintf(response, response_size, "time set: %d:%d", rtc_hour, rtc_minute);
+        return true;
       }
       else
       {
@@ -430,7 +486,7 @@ bool process_command(const char *command, const char *value, char *response, siz
     }
   }
 
-  strlcpy(response, "Unknown command", response_size);
+  strlcpy(response, "Unknown command, type `help` for available commands", response_size);
   return false;
 }
 

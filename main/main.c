@@ -490,8 +490,8 @@ void tgbot_task(void *parameter)
   static SystemConfig config = {};
 
   char command[COMMAND_SIZE];
-  char value[COMMAND_SIZE];
-  char response[COMMAND_SIZE];
+  char value[VALUE_SIZE];
+  char response[RESPONSE_SIZE];
 
   while (true)
   {

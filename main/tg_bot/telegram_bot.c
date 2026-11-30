@@ -99,7 +99,7 @@ static bool perform_https_request(telegram_bot_t *bot, const char *method,
                 char *desc_start = strstr(response, "\"description\":\"");
                 if (desc_start)
                 {
-                    desc_start += 15; 
+                    desc_start += 15;
                     char *desc_end = strchr(desc_start, '"');
                     if (desc_end && (desc_end - desc_start < sizeof(bot->last_error) - 1))
                     {
@@ -278,11 +278,14 @@ bool telegram_bot_get_updates(telegram_bot_t *bot, telegram_message_t *messages,
 
     *message_count = 0;
 
+    uint64_t unauthorized[TELEGRAM_MAX_USERS];
+    uint8_t unauthorized_count = 0;
+
     char *result_start = strstr(http_buffer, "\"result\":[");
     if (!result_start)
         return false;
 
-    char *current = result_start + 10; 
+    char *current = result_start + 10;
 
     while (*current && *current != ']' && *message_count < TELEGRAM_MAX_USERS)
     {
@@ -305,6 +308,18 @@ bool telegram_bot_get_updates(telegram_bot_t *bot, telegram_message_t *messages,
 
             if (!telegram_bot_is_user_authorized(bot, chat_id))
             {
+                bool dup = false;
+                for (uint8_t i = 0; i < unauthorized_count; i++)
+                {
+                    if (unauthorized[i] == chat_id)
+                    {
+                        dup = true;
+                        break;
+                    }
+                }
+                if (!dup && unauthorized_count < TELEGRAM_MAX_USERS)
+                    unauthorized[unauthorized_count++] = chat_id;
+
                 current = strchr(current, '}');
                 if (!current)
                     break;
@@ -330,6 +345,24 @@ bool telegram_bot_get_updates(telegram_bot_t *bot, telegram_message_t *messages,
         current = strchr(current, '{');
         if (!current)
             break;
+    }
+
+    for (uint8_t i = 0; i < unauthorized_count; i++)
+    {
+        char deny_msg[96];
+        snprintf(deny_msg, sizeof(deny_msg), "Access denied! Your ID: %lld", unauthorized[i]);
+
+        char post_data[256];
+        int written = snprintf(post_data, sizeof(post_data),
+                               "{\"chat_id\":%lld,\"text\":\"%s\"}",
+                               unauthorized[i], deny_msg);
+        if (written > 0 && written < sizeof(post_data))
+        {
+            perform_https_request(bot, SEND_MESSAGE_URL, post_data,
+                                  http_buffer, &(size_t){0});
+        }
+
+        vTaskDelay(pdMS_TO_TICKS(50));
     }
 
     return (*message_count > 0);

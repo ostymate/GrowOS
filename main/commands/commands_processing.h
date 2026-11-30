@@ -3,8 +3,9 @@
 
 // Buffer sizes
 #define COMMAND_SIZE 256
-#define RESPONSE_SIZE 256
-#define JSON_RESPONSE_SIZE 512
+#define VALUE_SIZE 128
+#define RESPONSE_SIZE 1024
+#define JSON_RESPONSE_SIZE (RESPONSE_SIZE + 64)
 #define STATUS_JSON_SIZE 2048
 
 esp_err_t api_control_post_handler(httpd_req_t *req);
