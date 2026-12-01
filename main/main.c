@@ -308,16 +308,16 @@ void main_logic_task(void *parameter)
     float main_temp, add_temp, main_hum, add_hum;
 
     PIN_HIGH(MAIN_SENSOR_PWR_PIN);
-    vTaskDelay(pdMS_TO_TICKS(1));
+    vTaskDelay(pdMS_TO_TICKS(10));
     main_ok = sht3x_read(&main_sensor, &main_temp, &main_hum);
     PIN_Z(MAIN_SENSOR_PWR_PIN);
-    vTaskDelay(pdMS_TO_TICKS(1));
+    vTaskDelay(pdMS_TO_TICKS(10));
 
     PIN_HIGH(ADDITIONAL_SENSOR_PWR_PIN);
-    vTaskDelay(pdMS_TO_TICKS(1));
+    vTaskDelay(pdMS_TO_TICKS(10));
     add_ok = sht3x_read(&add_sensor, &add_temp, &add_hum);
     PIN_Z(ADDITIONAL_SENSOR_PWR_PIN);
-    vTaskDelay(pdMS_TO_TICKS(1));
+    vTaskDelay(pdMS_TO_TICKS(10));
 
     main_suc += main_ok;
     main_err += !main_ok;
@@ -360,6 +360,7 @@ void main_logic_task(void *parameter)
     {
       esp_restart();
     }
+    vTaskDelay(pdMS_TO_TICKS(MAIN_TASK_DELAY_MS));
   }
 }
 
