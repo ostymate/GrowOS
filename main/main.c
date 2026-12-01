@@ -192,8 +192,7 @@ void light_management()
   const uint16_t light_off_time = ((uint16_t)global_config.light_off_hour) * 60U + ((uint16_t)global_config.light_off_minute);
   const uint16_t current_time = ((uint16_t)rtc_device.hour) * 60U + ((uint16_t)rtc_device.minute);
 
-
-  if (global_state.safe_mode && ((esp_timer_get_time() - global_state.safe_mode_started) > SAFE_MODE_APPLY_INTERVAL_US))
+  if (global_state.safe_mode && ((esp_timer_get_time() - global_state.safe_mode_started) > SENSOR_FAIL_WARNING_INTERVAL_US))
   {
     global_state.light_mode = false;
     PIN_LOW(LIGHT_PIN);
@@ -237,8 +236,7 @@ void climate_managment()
   global_state.ventilation = global_state.temperature > global_config.target_temp;
   global_state.ventilation |= global_state.humidity > global_config.max_hum;
 
-
-  if (global_state.safe_mode && ((esp_timer_get_time() - global_state.safe_mode_started) > SAFE_MODE_APPLY_INTERVAL_US))
+  if (global_state.safe_mode && ((esp_timer_get_time() - global_state.safe_mode_started) > SENSOR_FAIL_WARNING_INTERVAL_US))
   {
     global_state.humidifier = false;
     global_state.ventilation = false;
@@ -258,7 +256,7 @@ void climate_managment()
   if (global_state.ventilation)
     PIN_HIGH(VENTILATION_PIN);
   else
-    PIN_LOW(VENTILATION_PIN);  
+    PIN_LOW(VENTILATION_PIN);
 }
 
 sht3x_t main_sensor;
@@ -266,8 +264,8 @@ sht3x_t add_sensor;
 ds18b20_t soil_sensor;
 ds3231_t rtc_device;
 bool main_ok, add_ok, rtc_ok;
-uint32_t main_err = 0, main_suc=0,
- add_err=0, add_suc=0;
+uint32_t main_err = 0, main_suc = 0,
+         add_err = 0, add_suc = 0;
 uint32_t update_hour, update_minute;
 
 void main_logic_task(void *parameter)
@@ -276,7 +274,7 @@ void main_logic_task(void *parameter)
   PIN_INIT(HUMIDIFIER_PIN);
   PIN_INIT(VENTILATION_PIN);
   PIN_INIT(LIGHT_PIN);
-  
+
   PIN_INIT(ADDITIONAL_SENSOR_PWR_PIN);
   PIN_INIT(MAIN_SENSOR_PWR_PIN);
 
@@ -284,32 +282,28 @@ void main_logic_task(void *parameter)
   PIN_Z(ADDITIONAL_SENSOR_PWR_PIN);
   PIN_HIGH(MAIN_SENSOR_PWR_PIN);
 
-
   ds18b20_init(&soil_sensor, PIN_INIT(SOIL_SENSOR_DATA_PIN));
   sht3x_init(&main_sensor, PIN_INIT(SHT3X_SDA_PIN), PIN_INIT(SHT3X_SCL_PIN), true);
   sht3x_init(&add_sensor, PIN_INIT(SHT3X_SDA_PIN), PIN_INIT(SHT3X_SCL_PIN), true);
   ds3231_init(&rtc_device, PIN_INIT(DS3231_SDA_PIN), PIN_INIT(DS3231_SCL_PIN));
 
-  
   while (true)
   {
 
-      if (global_state.need_to_update_rtc)
-      {
+    if (global_state.need_to_update_rtc)
+    {
       rtc_device.year = 2026;
       rtc_device.month = 6;
-      rtc_device.day=18;
+      rtc_device.day = 18;
       rtc_device.hour = update_hour;
       rtc_device.minute = update_minute;
       rtc_device.second = 0;
-      
-        if (ds3231_set_time(&rtc_device))
-          global_state.need_to_update_rtc = false;
-      }
-      else
-        rtc_ok =  ds3231_get_time(&rtc_device);
 
-      
+      if (ds3231_set_time(&rtc_device))
+        global_state.need_to_update_rtc = false;
+    }
+    else
+      rtc_ok = ds3231_get_time(&rtc_device);
 
     float main_temp, add_temp, main_hum, add_hum;
 
@@ -362,6 +356,10 @@ void main_logic_task(void *parameter)
     light_management();
     climate_managment();
 
+    if (global_state.safe_mode && ((esp_timer_get_time() - global_state.safe_mode_started) > SENSOR_FAIL_REBOOT_INTERVAL))
+    {
+      esp_restart();
+    }
   }
 }
 
@@ -467,9 +465,9 @@ void send_alerts(telegram_bot_t *tgbot, SystemState *state, SystemConfig *config
   else
     min_hum_timestamp = esp_timer_get_time();
 
-  if (state->safe_mode && ((esp_timer_get_time() - state->safe_mode_started) > SAFE_MODE_APPLY_INTERVAL_US))
+  if (state->safe_mode && ((esp_timer_get_time() - state->safe_mode_started) > SENSOR_FAIL_WARNING_INTERVAL_US))
   {
-    written = snprintf(alert_ptr, remaining, "SAFE MODE ACTIVATED! No active sensors!\n");
+    written = snprintf(alert_ptr, remaining, "Both sensors failed! reboot in 60 seconds of inactivity\n");
     alert_ptr += written;
     remaining -= written;
   }
