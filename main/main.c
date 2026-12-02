@@ -264,6 +264,7 @@ sht3x_t add_sensor;
 ds18b20_t soil_sensor;
 ds3231_t rtc_device;
 bool main_ok, add_ok, rtc_ok;
+uint32_t rtc_invalid = 0;
 uint32_t main_err = 0, main_suc = 0,
          add_err = 0, add_suc = 0;
 uint32_t update_hour, update_minute;
@@ -304,6 +305,11 @@ void main_logic_task(void *parameter)
     }
     else
       rtc_ok = ds3231_get_time(&rtc_device);
+
+    if (rtc_ok)
+      rtc_invalid = 0;
+    else 
+      rtc_invalid++;
 
     float main_temp, add_temp, main_hum, add_hum;
 
@@ -469,6 +475,13 @@ void send_alerts(telegram_bot_t *tgbot, SystemState *state, SystemConfig *config
   if (state->safe_mode && ((esp_timer_get_time() - state->safe_mode_started) > SENSOR_FAIL_WARNING_INTERVAL_US))
   {
     written = snprintf(alert_ptr, remaining, "Both sensors failed! reboot in 60 seconds of inactivity\n");
+    alert_ptr += written;
+    remaining -= written;
+  }
+
+  if (rtc_invalid > 100)
+  {
+    written = snprintf(alert_ptr, remaining, "RTC data corrupted, set time!\n");
     alert_ptr += written;
     remaining -= written;
   }
