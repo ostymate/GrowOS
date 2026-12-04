@@ -1,8 +1,7 @@
 # GrowOS
 
-GrowOS is a greenhouse climate controller for ESP32. It monitors temperature and humidity, controls ventilation and humidifiers, schedules grow lights, and provides a local web dashboard.
+GrowOS is a greenhouse climate controller for ESP32. It monitors temperature and humidity, controls ventilation and humidifiers, schedules grow lights, and provides a local web dashboard and telegram bot.
 
-![GrowOS wiring scheme](scheme.svg)
 
 ## Features
 
@@ -20,19 +19,7 @@ GrowOS is a greenhouse climate controller for ESP32. It monitors temperature and
 
 ## Hardware
 
-| Function | GPIO |
-|---|---:|
-| Factory reset | 0 |
-| Humidifier relay | 4 |
-| Grow-light relay | 17 |
-| Ventilation relay | 19 |
-| Main sensor power | 5 |
-| Additional sensor power | 23 |
-| Soil sensor | 18 |
-| DS3231 SDA | 21 |
-| DS3231 SCL | 22 |
-| SHT3x SDA | 25 |
-| SHT3x SCL | 26 |
+![GrowOS wiring scheme](scheme.svg)
 
 GPIO assignments can be changed in [`main/config.h`](main/config.h). Use suitable relay or MOSFET modules for mains-powered equipment.
 
@@ -53,7 +40,7 @@ GPIO assignments can be changed in [`main/config.h`](main/config.h). Use suitabl
 
 ### Requirements
 
-- ESP-IDF 5.x
+- ESP-IDF 5.x or 6.x
 - CMake
 - Python 3
 - A USB serial cable
@@ -70,11 +57,9 @@ idf.py -p <SERIAL_PORT> flash monitor
 
 Replace `<SERIAL_PORT>` with your ESP32 port, such as `/dev/ttyUSB0` or `COM5`.
 
-ESP-IDF automatically installs the `longwires` component dependency used by the sensor drivers.
-
 ## Wi-Fi setup
 
-On first boot—or when saved credentials are unavailable—GrowOS opens a fallback access point:
+On first boot or after factory reset GrowOS opens an access point:
 
 - **SSID:** `GR0S`
 - **Password:** `qLac0-12`
@@ -82,13 +67,15 @@ On first boot—or when saved credentials are unavailable—GrowOS opens a fallb
 
 Connect to the access point and open `http://192.168.4.1/` in a browser. Use the dashboard to enter your Wi-Fi network credentials.
 
+AP disabled after successful wifi connection.
+
 The fallback credentials are defined in [`main/wifi_manager/wifi_manager.h`](main/wifi_manager/wifi_manager.h).
 
 ## Using the web dashboard
 
-After Wi-Fi setup, open the ESP32's IP address shown in the dashboard or serial monitor.
+After Wi-Fi setup, open the ESP32's IP address shown in your router dashboard.
 
-The dashboard lets you:
+GrowOS dashboard lets you:
 
 - View temperature and humidity
 - Check sensor and relay status
@@ -101,54 +88,19 @@ The dashboard lets you:
 ## Telegram
 
 1. Create a Telegram bot and copy its token.
-2. Send a message to the bot to obtain your Telegram chat ID.
-3. Add the chat ID from the dashboard or with `add_user <CHAT_ID>`.
-4. Set the bot token and enable Telegram.
+2. Set the bot token and enable Telegram in the dashboard.
+3. Send a message to this bot to obtain your Telegram chat ID.
+4. Add the chat ID in user list from the dashboard
 
-GrowOS can send climate alerts, safe-mode warnings, and reboot reasons.
+GrowOS can send climate alerts, warnings and status.
 
 ## OTA updates
 
-Build the firmware and upload `build/growos.bin` through the dashboard or API:
+Build the firmware and upload `build/growos.bin` through the dashboard
 
-```bash
-idf.py build
-curl -F "file=@build/growos.bin" http://<ESP_IP>/doUpdate
-```
-
-GrowOS provides rollback protection after an OTA update. Confirm the working firmware with `confirmota`, or cancel the update with `cancelota`.
-
-| Partition | Size |
-|---|---:|
-| `nvs` | 24 KB |
-| `phy_init` | 4 KB |
-| `otadata` | 8 KB |
-| `ota_0` | 1.5 MB |
-| `ota_1` | 1.5 MB |
+GrowOS provides rollback protection after an OTA update. Confirm the working firmware with `confirmota`, or cancel the update with `cancelota` in 60 second after upload or do nothing and rollback takes effect.
 
 ## Factory reset
 
 Hold the factory-reset button on **GPIO 0** for **5 seconds**. GrowOS will erase its saved configuration and restart.
 
-## Project structure
-
-```text
-GrowOS/
-├── main/
-│   ├── main.c                 Main application and control tasks
-│   ├── config.h               Pins and default settings
-│   ├── OTA/                   Firmware updates and rollback
-│   ├── commands/              Web and Telegram commands
-│   ├── tg_bot/                Telegram integration
-│   ├── web_interface/         Local dashboard
-│   ├── webserver/             HTTP server
-│   └── wifi_manager/          Wi-Fi setup
-├── scripts/make_interface.py  Builds the embedded dashboard
-├── partitions.csv             OTA partition layout
-├── scheme.svg                 Wiring diagram
-└── sdkconfig                  ESP-IDF configuration
-```
-
-## License
-
-This project is licensed under the [MIT License](LICENSE).
